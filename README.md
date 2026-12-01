@@ -20,7 +20,7 @@ Przedmiot rozpoznaje model AI, który działa **lokalnie na telefonie, bez inter
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | ![Onboarding: pierwsza z trzech kart z wyjaśnieniem](docs/screenshots/onboarding.png) | ![Lista zgód z wyjaśnieniem, po co jest każda](docs/screenshots/onboarding-zgody.png) | ![Historia: seria dni, wykres z 7 dni, ostatnie pobudki](docs/screenshots/historia.png) | ![Przedmioty z liczbą alarmów i stanem modelu](docs/screenshots/przedmioty.png) | ![Ustawienia](docs/screenshots/ustawienia.png) | ![Próg pewności i podgląd ekranów](docs/screenshots/tryb-deweloperski.png) |
 
-Zrzuty z emulatora Android Studio (kamera pokazuje wirtualny pokój emulatora). Wszystkie ekrany działają na prawdziwych danych. Rozpoznawanie jest na razie udawane przez `FakeObjectClassifier`, dopóki zespół AI nie dostarczy modelu.
+Zrzuty z emulatora Android Studio (kamera pokazuje wirtualny pokój emulatora). Wszystkie ekrany działają na prawdziwych danych. Rozpoznawanie jest na razie udawane przez `FakeObjectClassifier`. W gałęzi test-model trwa właśnie trenowanie modelu i testy na wstępnym zbiorze zdjęć.
 
 ## Jak to działa
 
@@ -32,7 +32,7 @@ Zrzuty z emulatora Android Studio (kamera pokazuje wirtualny pokój emulatora). 
 
 ## Funkcje
 
-Stan na dziś: ✅ działa, 🧩 ekran gotowy na przykładowych danych, ⏳ w planie.
+Stan na dziś: ✅ działa, ⏳ w planie.
 
 | Funkcja | Stan |
 |---|---|
@@ -56,7 +56,7 @@ Stan na dziś: ✅ działa, 🧩 ekran gotowy na przykładowych danych, ⏳ w pl
 | Ukryty tryb deweloperski (7 dotknięć wersji): wybór progu pewności i podgląd ekranów | ✅ |
 | Onboarding przy pierwszym uruchomieniu: 3 karty z wyjaśnieniem i lista zgód (powiadomienia, dokładne alarmy, dzwonienie na zablokowanym ekranie, kamera, bateria) z obsługą odmowy i podpowiedzią dla Samsunga | ✅ |
 | Płynność na starszym telefonie: obliczenia list poza wątkiem rysującym ekran, wersja release z R8 i Baseline Profile | ✅ |
-| Prawdziwy model TensorFlow Lite od zespołu AI | ⏳ Etap 8 |
+| Prawdziwy model TensorFlow Lite | ⏳ Etap 8 |
 
 ## Stos technologiczny
 
@@ -268,34 +268,6 @@ Release jest podpisany kluczem debug z Android Studio, więc instaluje się bez 
 
 W Etapie 8 dojdzie test modelu na zdjęciach testowych. Ręczne scenariusze na telefonie: alarm przy zablokowanym ekranie, po restarcie, w trybie samolotowym i przy słabym świetle.
 
-## Kontrakt z zespołem AI
-
-Aplikację buduje jedna osoba, a reszta zespołu zbiera zdjęcia (około 500 na przedmiot) i trenuje model. Do czasu dostarczenia modelu aplikacja korzysta z `FakeObjectClassifier`, który udaje rozpoznawanie. Podłączenie prawdziwego modelu to podmiana dwóch plików.
-
-**Pliki:**
-- `app/src/main/assets/model.tflite`: model TensorFlow Lite.
-- `app/src/main/assets/labels.txt`: jedna etykieta w linii, w kolejności wyjść modelu.
-
-**Klasy** (dokładnie te nazwy):
-
-```
-przedmiot_1
-przedmiot_2
-inne
-```
-
-Klasa `inne` jest obowiązkowa. Bez niej model „rozpozna” jako przedmiot cokolwiek, co zobaczy kamera.
-
-**Wejście i wyjście:** model przyjmuje jeden obraz RGB i zwraca prawdopodobieństwo dla każdej klasy. `TfliteObjectClassifier` odczytuje rozmiar wejścia i typ danych (float32 albo uint8) z samego modelu, więc działa z modelem z Teachable Machine, MediaPipe Model Maker albo z własnym.
-
-**W kodzie:**
-- Etykiety `przedmiot_1` i `przedmiot_2` są przypisane do przedmiotów w `data/RequiredObject.kt`, a ich nazwy, ilustracje i kolory w `ui/objects/ObjectVisual.kt`. Obecnie to szczoteczka do zębów i kubek.
-- Wynik klasyfikacji: `ClassificationResult(label: String, confidence: Float)` oraz pełna lista wyników.
-- Próg pewności: domyślnie 0.55, czyli środek przedziału 50–60% ustalonego z prowadzącym (`DefaultConfidenceThreshold` w `alarm/DismissDecision.kt`). Da się go zmienić w trybie deweloperskim w ustawieniach.
-- Wersja modelu pokazywana w aplikacji to stała `ModelFiles.VERSION` w `ml/ModelInfo.kt`. Przy każdym nowym pliku `model.tflite` warto ją podbić, żeby na demo było widać, który model działa.
-- Tryb testowy w ustawieniach (domyślnie włączony) wymusza `FakeObjectClassifier`, nawet gdy prawdziwy model jest już w aplikacji. Przydaje się na demo, gdy światło jest słabe.
-- Podmiana modelu: `AppContainer.createClassifier()` zwraca dziś `FakeObjectClassifier`. W Etapie 8 zwróci `TfliteObjectClassifier`, a reszta aplikacji się nie zmieni.
-
 ## Plan budowy
 
 | Etap | Zakres | Stan |
@@ -307,18 +279,8 @@ Klasa `inne` jest obowiązkowa. Bez niej model „rozpozna” jako przedmiot cok
 | 5. Pełny scenariusz | Dzwonienie → kamera → sukces, zapis `WakeEvent`, wyjście awaryjne + testy | ✅ gotowe |
 | 6. Historia, przedmioty, ustawienia | Statystyki, wykres, DataStore, tryb testowy, tryb deweloperski z progiem pewności + testy | ✅ gotowe |
 | 7. Onboarding i dopracowanie | Onboarding ze zgodami i podpowiedzią dla Samsunga, płynność (release, Baseline Profile, obliczenia w tle), animacje, puste stany | ✅ gotowe |
-| 8. Integracja modelu | `TfliteObjectClassifier`, pliki od zespołu AI, testy na zdjęciach | ⏳ |
+| 8. Integracja modelu | Testy finalnej bazie zdjęć | ⏳ |
 | 9. Stabilizacja | Testy na Samsungu, wydajność, przygotowanie do demo | ⏳ |
-
-## Projekt i zespół
-
-Projekt zespołowy na przedmiot **„Aplikacje Mobilne”**, realizowany przez 4 osoby:
-- **aplikacja i UI/UX:** jedna osoba buduje całą aplikację,
-- **model AI:** trzy osoby zbierają zdjęcia i trenują model rozpoznawania.
-
-Wymagania kursu, które aplikacja spełnia: Kotlin i Android Studio, minimum API 26, architektura MVVM, komponent sprzętowy (kamera, a przy alarmie także wibracje i głośnik), trwałe dane w SQLite, funkcja AI działająca lokalnie, testy oraz demo na fizycznym telefonie. Uzgodniony z prowadzącym zakres to 2 przedmioty do rozpoznawania.
-
-Kod jest pisany tak, żeby był zrozumiały dla początkujących: komentarze po polsku tam, gdzie coś nie jest oczywiste, nazwy w kodzie po angielsku, wszystkie teksty interfejsu w `strings.xml`. Szczegółowe zasady pracy są w [CLAUDE.md](CLAUDE.md).
 
 ## Licencje
 
