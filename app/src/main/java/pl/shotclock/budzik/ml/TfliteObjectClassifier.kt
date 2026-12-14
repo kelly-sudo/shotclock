@@ -59,22 +59,19 @@ class TfliteObjectClassifier private constructor(
     }
 
     companion object {
-        private const val ModelFile = "model.tflite"
-        private const val LabelsFile = "labels.txt"
-        private const val ThresholdFile = "threshold.txt"
         private const val Tag = "TfliteObjectClassifier"
 
-        /** Wczytuje model z assets albo zwraca null, gdy pliku nie ma lub jest uszkodzony (wtedy zostaje udawany model). */
+        /** Wczytuje model z assets albo zwraca null, gdy brakuje któregoś pliku lub jest uszkodzony (wtedy zostaje udawany model). */
         fun createIfAvailable(context: Context): TfliteObjectClassifier? {
-            if (context.assets.list("")?.contains(ModelFile) != true) return null
+            if (!ModelInfo.read(context).isAvailable) return null
             return try {
-                val modelBytes = context.assets.open(ModelFile).use { it.readBytes() }
+                val modelBytes = context.assets.open(ModelFiles.MODEL).use { it.readBytes() }
                 val model = ByteBuffer.allocateDirect(modelBytes.size).order(ByteOrder.nativeOrder())
                 model.put(modelBytes).rewind()
-                val labels = context.assets.open(LabelsFile).bufferedReader().readLines()
+                val labels = context.assets.open(ModelFiles.LABELS).bufferedReader().readLines()
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
-                val threshold = context.assets.open(ThresholdFile).bufferedReader().readText().trim().toFloat()
+                val threshold = context.assets.open(ModelFiles.THRESHOLD).bufferedReader().readText().trim().toFloat()
                 TfliteObjectClassifier(Interpreter(model, Interpreter.Options().setNumThreads(2)), labels, threshold)
             } catch (e: Exception) {
                 Log.e(Tag, "Nie udało się wczytać modelu, używam udawanego", e)

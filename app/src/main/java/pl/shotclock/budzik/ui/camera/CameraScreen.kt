@@ -60,9 +60,6 @@ import kotlin.math.roundToInt
 // Tyle widać znaczek sukcesu na celowniku, zanim pojawi się ekran sukcesu.
 private const val SuccessDisplayMillis = 1_200L
 
-// Tylko do testów modelu: pokazuje pod paskiem pewności wyniki dla wszystkich klas. Przed demo ustaw false.
-private const val ShowModelScores = true
-
 /**
  * Ekran kamery z ViewModelem: pyta o zgodę, uruchamia kamerę i rozpoznawanie.
  * Po rozpoznaniu przedmiotu od razu wywołuje [onRecognized] (wtedy alarm cichnie),
@@ -237,7 +234,7 @@ private fun HintPanel(
             Text(text = detail, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         }
         ConfidenceBar(confidence = uiState.confidence, threshold = uiState.threshold)
-        if (ShowModelScores && uiState.modelScores.isNotEmpty()) {
+        if (uiState.showModelScores && uiState.modelScores.isNotEmpty()) {
             val scores = uiState.modelScores.joinToString("  ·  ") { "${it.label} ${(it.confidence * 100).roundToInt()}%" }
             Text(
                 text = stringResource(R.string.camera_model_scores, scores),

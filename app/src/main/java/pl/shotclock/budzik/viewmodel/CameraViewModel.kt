@@ -39,7 +39,8 @@ data class CameraUiState(
     val photoRejected: Boolean = false,
     // Próg z ustawień. Ekran rysuje go jako kreskę na pasku pewności.
     val threshold: Float = DefaultConfidenceThreshold,
-    // Wyniki modelu dla wszystkich klas z ostatniej klatki (podgląd na gałęzi testowej).
+    // Szczegółowe wyniki wszystkich klas pokazujemy pod paskiem tylko w trybie deweloperskim.
+    val showModelScores: Boolean = false,
     val modelScores: List<ClassificationResult> = emptyList(),
 ) {
     val isRecognized: Boolean get() = hint == RecognitionHint.Recognized
@@ -95,7 +96,12 @@ class CameraViewModel(
                 val modeChanged = settings.testMode != testMode
                 val objectChanged = targetObject != _uiState.value.objectToFind
                 threshold = settings.confidenceThreshold
-                _uiState.update { it.copy(threshold = settings.confidenceThreshold) }
+                _uiState.update {
+                    it.copy(
+                        threshold = settings.confidenceThreshold,
+                        showModelScores = settings.developerMode,
+                    )
+                }
                 if (modeChanged || objectChanged) {
                     resetClassifier(targetObject, settings.testMode)
                 }
