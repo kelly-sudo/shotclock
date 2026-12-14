@@ -252,7 +252,7 @@
     <string name="settings_section_alarm">Nowe alarmy</string>
     <string name="settings_default_sound">Domyślny dźwięk</string>
     <string name="settings_default_vibration">Wibracje</string>
-    <string name="settings_defaults_hint">Tak zacznie każdy nowy alarm. Zapisanych alarmów to nie zmienia.</string>
+    <string name="settings_defaults_hint">Tak zacznie się każdy nowy alarm. Zapisane alarmy pozostaną bez zmian.</string>
     <string name="settings_section_recognition">Rozpoznawanie</string>
     <string name="settings_test_mode">Tryb testowy</string>
     <string name="settings_test_mode_description">Udawany model zamiast prawdziwego. Rozpoznaje każdy wyraźny obraz.</string>
@@ -260,7 +260,9 @@
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_version">Wersja</string>
     <string name="settings_model_version">Model rozpoznawania</string>
-    <string name="settings_about_description">Projekt na zajęcia „Aplikacje Mobilne”. Zdjęcia są analizowane tylko w pamięci telefonu i nigdzie nie są zapisywane.</string>
+    <string name="settings_authors">Autorzy</string>
+    <string name="settings_authors_value">Dominik Bawół\nBartosz Cegielski\nRadosław Huppert\nMiłosz Łyszkiewicz</string>
+    <string name="settings_about_description">Studencki projekt grupowy z Aplikacji Mobilnych. Zdjęcia są analizowane tylko w pamięci telefonu i nigdzie nie są zapisywane.</string>
     <string name="settings_license">Czcionka Manrope, licencja SIL Open Font License 1.1</string>
     <plurals name="settings_developer_taps_left">
         <item quantity="one">Jeszcze %1$d dotknięcie do trybu deweloperskiego</item>

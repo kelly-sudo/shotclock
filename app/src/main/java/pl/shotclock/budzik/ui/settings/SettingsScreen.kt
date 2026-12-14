@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -295,7 +296,7 @@ private fun AboutCard(uiState: SettingsUiState, actions: SettingsActions, modifi
                 text = uiState.appVersion,
                 modifier = Modifier.padding(end = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = Accent,
             )
         }
         OptionRow(label = stringResource(R.string.settings_model_version)) {
@@ -308,6 +309,15 @@ private fun AboutCard(uiState: SettingsUiState, actions: SettingsActions, modifi
                 modifier = Modifier.padding(end = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (uiState.classifierMode == ClassifierMode.Real) Accent else TextSecondary,
+            )
+        }
+        OptionRow(label = stringResource(R.string.settings_authors)) {
+            Text(
+                text = stringResource(R.string.settings_authors_value),
+                modifier = Modifier.padding(top = Spacing.small, bottom = Spacing.small, end = Spacing.small),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                textAlign = TextAlign.End,
             )
         }
         CardHint(stringResource(R.string.settings_about_description))
