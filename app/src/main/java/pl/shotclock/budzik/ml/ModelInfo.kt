@@ -11,7 +11,7 @@ object ModelFiles {
      * Wersja modelu pokazywana na ekranie „Przedmioty”.
      * Zespół AI zmienia ją przy każdym nowym pliku model.tflite, żeby na demo było widać, który model działa.
      */
-    const val VERSION = "1.0"
+    const val VERSION = "EfficientNetV2-B0 1.0"
 }
 
 /** Czy prawdziwy model jest w aplikacji i jaka to wersja. */

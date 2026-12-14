@@ -321,7 +321,12 @@ private fun SettingsScreenPreview() {
     ShotClockTheme {
         AppBackground {
             SettingsScreen(
-                uiState = SettingsUiState(appVersion = "1.0", modelVersion = "1.0", developerTapsLeft = 2),
+                uiState = SettingsUiState(
+                    classifierMode = ClassifierMode.Real,
+                    appVersion = "0.0.6",
+                    modelVersion = "EfficientNetV2-B0 1.0",
+                    developerTapsLeft = 2,
+                ),
                 actions = SettingsActions(),
             )
         }
@@ -337,8 +342,8 @@ private fun SettingsScreenDeveloperPreview() {
                 uiState = SettingsUiState(
                     settings = AppSettings(testMode = false, developerMode = true),
                     classifierMode = ClassifierMode.NoModel,
-                    appVersion = "1.0",
-                    modelVersion = "1.0",
+                    appVersion = "0.0.6",
+                    modelVersion = "EfficientNetV2-B0 1.0",
                 ),
                 actions = SettingsActions(),
             )

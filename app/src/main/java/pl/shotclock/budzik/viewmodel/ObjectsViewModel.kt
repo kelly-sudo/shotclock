@@ -44,6 +44,9 @@ class ObjectsViewModel(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(StopTimeoutMillis),
-            initialValue = ObjectsUiState(modelVersion = modelInfo.version),
+            initialValue = ObjectsUiState(
+                classifierMode = classifierMode(AppSettings().testMode, modelInfo.isAvailable),
+                modelVersion = modelInfo.version,
+            ),
         )
 }

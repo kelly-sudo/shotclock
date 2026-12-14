@@ -203,7 +203,7 @@ private fun ObjectsScreenPreview() {
                 ObjectsUiState(
                     alarmCounts = mapOf(RequiredObject.FIRST to 2, RequiredObject.RANDOM to 1),
                     classifierMode = ClassifierMode.Test,
-                    modelVersion = "1.0",
+                    modelVersion = "EfficientNetV2-B0 1.0",
                 ),
             )
         }
@@ -215,7 +215,7 @@ private fun ObjectsScreenPreview() {
 private fun ObjectsScreenRealModelPreview() {
     ShotClockTheme {
         AppBackground {
-            ObjectsScreen(ObjectsUiState(classifierMode = ClassifierMode.Real, modelVersion = "1.0"))
+            ObjectsScreen(ObjectsUiState(classifierMode = ClassifierMode.Real, modelVersion = "EfficientNetV2-B0 1.0"))
         }
     }
 }

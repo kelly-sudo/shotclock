@@ -189,7 +189,7 @@
     <string name="setup_battery_samsung_description">Samsung usypia aplikacje, żeby oszczędzać baterię. Otwórz ustawienia i wybierz: Bateria → Bez ograniczeń.</string>
 
     <!-- Przedmioty -->
-    <string name="objects_description">Te dwa rozpoznaje model. Działa bez internetu.</string>
+    <string name="objects_description">Te dwa przedmioty rozpoznaje model. Działa bez internetu.</string>
     <string name="objects_used_none">Żaden alarm go nie wymaga</string>
     <plurals name="objects_used">
         <item quantity="one">W %1$d alarmie</item>
@@ -206,8 +206,8 @@
     <string name="objects_model">Model rozpoznawania</string>
     <string name="objects_model_test">tryb testowy</string>
     <string name="objects_model_missing">czeka na model</string>
-    <!-- Wersja prawdziwego modelu, np. „wersja 1.0” -->
-    <string name="objects_model_version">wersja %1$s</string>
+    <!-- Nazwa i wersja prawdziwego modelu, np. „EfficientNetV2-B0 1.0” -->
+    <string name="objects_model_version">%1$s</string>
 
     <!-- Historia -->
     <plurals name="history_streak_label">

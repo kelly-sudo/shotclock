@@ -54,15 +54,14 @@ data class CameraUiState(
  */
 class CameraViewModel(
     private val ringController: RingController,
-    private val createClassifier: (RequiredObject) -> ObjectClassifier,
+    private val createClassifier: (RequiredObject, Boolean) -> ObjectClassifier,
     settings: Flow<AppSettings>,
 ) : ViewModel() {
     // Podgląd z ustawień: nic nie dzwoni, więc szukany przedmiot wybiera się w trybie deweloperskim.
     private val isPreview = ringController.ringing.value == null
     private val initialObject = ringController.ringing.value?.objectToFind ?: RequiredObject.FIRST
 
-    // Szukany przedmiot może się zmienić tylko w podglądzie (gdy ustawienia się wczytają albo zmienią),
-    // a czyta go analiza klatek w innym wątku, dlatego @Volatile.
+    // Szukany przedmiot i tryb testowy czytane są przez analizę klatek w wątku w tle, dlatego @Volatile.
     @Volatile
     private var requiredLabel = initialObject.modelLabel ?: ModelLabels.FIRST
 
@@ -71,7 +70,11 @@ class CameraViewModel(
     private var otherLabel = otherLabelFor(requiredLabel)
 
     @Volatile
-    private var classifier = createClassifier(initialObject)
+    private var testMode = AppSettings().testMode
+
+    // Klasyfikator tworzymy dopiero w wątku w tle przy pierwszej klatce (lub po zmianie ustawień), żeby nie przycinać ekranu.
+    @Volatile
+    private var classifier: ObjectClassifier? = null
 
     private val _uiState = MutableStateFlow(CameraUiState(initialObject))
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
@@ -88,23 +91,37 @@ class CameraViewModel(
     init {
         viewModelScope.launch {
             settings.collect { settings ->
+                val targetObject = if (isPreview) settings.previewObject else _uiState.value.objectToFind
+                val modeChanged = settings.testMode != testMode
+                val objectChanged = targetObject != _uiState.value.objectToFind
                 threshold = settings.confidenceThreshold
                 _uiState.update { it.copy(threshold = settings.confidenceThreshold) }
-                if (isPreview && settings.previewObject != _uiState.value.objectToFind) {
-                    changeObjectToFind(settings.previewObject)
+                if (modeChanged || objectChanged) {
+                    resetClassifier(targetObject, settings.testMode)
                 }
             }
         }
     }
 
-    /** Tylko podgląd: szukamy innego przedmiotu i zaczynamy rozpoznawanie od zera. */
-    private fun changeObjectToFind(objectToFind: RequiredObject) {
+    /** Zmienia tryb rozpoznawania (prawdziwy / testowy) lub szukany przedmiot w podglądzie i zeruje licznik utrzymania. */
+    private fun resetClassifier(objectToFind: RequiredObject, newTestMode: Boolean) {
+        testMode = newTestMode
         requiredLabel = objectToFind.modelLabel ?: ModelLabels.FIRST
         otherLabel = otherLabelFor(requiredLabel)
-        classifier = createClassifier(objectToFind)
+        classifier = null
         matchSinceMillis = null
-        _uiState.update { it.copy(objectToFind = objectToFind, confidence = 0f, hint = RecognitionHint.NotVisible) }
+        _uiState.update {
+            it.copy(
+                objectToFind = objectToFind,
+                confidence = 0f,
+                hint = RecognitionHint.NotVisible,
+                modelScores = emptyList(),
+            )
+        }
     }
+
+    private fun currentClassifier(): ObjectClassifier =
+        classifier ?: createClassifier(_uiState.value.objectToFind, testMode).also { classifier = it }
 
     /** Ekran kamery się otworzył: liczenie czasu utrzymania zaczyna się od zera. */
     fun onCameraOpened() {
@@ -116,7 +133,7 @@ class CameraViewModel(
     /** Klatka z analizy na żywo. Wywoływana w wątku w tle co ok. 400 ms. */
     fun onFrame(image: Bitmap, timeMillis: Long) {
         if (_uiState.value.isRecognized) return
-        val results = classifier.classify(image)
+        val results = currentClassifier().classify(image)
         val decision = decideDismiss(
             requiredConfidence = results.confidenceOf(requiredLabel),
             otherObjectConfidence = results.confidenceOf(otherLabel),
@@ -142,7 +159,7 @@ class CameraViewModel(
     /** Ręczne zdjęcie: wystarczy, że jedno zdjęcie przekroczy próg. Wywoływane w wątku w tle. */
     fun onPhotoTaken(image: Bitmap) {
         if (_uiState.value.isRecognized) return
-        val confidence = classifier.classify(image).confidenceOf(requiredLabel)
+        val confidence = currentClassifier().classify(image).confidenceOf(requiredLabel)
         if (isPhotoAccepted(confidence, threshold)) {
             _uiState.update {
                 it.copy(isTakingPhoto = false, confidence = confidence, hint = RecognitionHint.Recognized)

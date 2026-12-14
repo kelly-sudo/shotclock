@@ -61,7 +61,11 @@ class SettingsViewModel(
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(StopTimeoutMillis),
-            initialValue = SettingsUiState(appVersion = appVersion, modelVersion = modelInfo.version),
+            initialValue = SettingsUiState(
+                classifierMode = classifierMode(AppSettings().testMode, modelInfo.isAvailable),
+                appVersion = appVersion,
+                modelVersion = modelInfo.version,
+            ),
         )
 
     fun setDefaultSound(soundUri: String?) = save { repository.setDefaultSound(soundUri) }

@@ -41,7 +41,7 @@ class SettingsRepositoryTest {
 
         assertNull(settings.defaultSoundUri)
         assertTrue(settings.defaultVibration)
-        assertTrue(settings.testMode)
+        assertFalse(settings.testMode)
         assertFalse(settings.developerMode)
         assertEquals(DefaultConfidenceThreshold, settings.confidenceThreshold)
         assertEquals(0.55f, settings.confidenceThreshold)
@@ -51,7 +51,7 @@ class SettingsRepositoryTest {
     fun savedValuesAreReadBack() = runTest {
         repository.setDefaultSound("content://media/alarm/5")
         repository.setDefaultVibration(false)
-        repository.setTestMode(false)
+        repository.setTestMode(true)
         repository.setDeveloperMode(true)
         repository.setConfidenceThreshold(0.7f)
 
@@ -59,7 +59,7 @@ class SettingsRepositoryTest {
 
         assertEquals("content://media/alarm/5", settings.defaultSoundUri)
         assertFalse(settings.defaultVibration)
-        assertFalse(settings.testMode)
+        assertTrue(settings.testMode)
         assertTrue(settings.developerMode)
         assertEquals(0.7f, settings.confidenceThreshold)
     }

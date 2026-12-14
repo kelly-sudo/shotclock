@@ -47,10 +47,13 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Klasyfikator do rozpoznawania przedmiotu: prawdziwy model, jeśli jest w assets,
-     * a jeśli go nie ma, udawany, który „widzi” przedmiot, którego szukamy.
-     * Gałąź testowa: przełącznik trybu testowego z ustawień (classifierMode) nie jest tu jeszcze podłączony (Etap 8).
+     * Klasyfikator do rozpoznawania przedmiotu: prawdziwy model z assets, gdy tryb testowy jest wyłączony,
+     * a w trybie testowym (albo gdy brakuje plików modelu) udawany klasyfikator.
      */
-    fun createClassifier(objectToFind: RequiredObject): ObjectClassifier =
-        realClassifier ?: FakeObjectClassifier(pretendToSee = objectToFind.modelLabel ?: ModelLabels.FIRST)
+    fun createClassifier(objectToFind: RequiredObject, testMode: Boolean = false): ObjectClassifier {
+        if (!testMode) {
+            realClassifier?.let { return it }
+        }
+        return FakeObjectClassifier(pretendToSee = objectToFind.modelLabel ?: ModelLabels.FIRST)
+    }
 }
