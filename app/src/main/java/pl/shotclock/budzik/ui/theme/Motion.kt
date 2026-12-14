@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +31,7 @@ import kotlinx.coroutines.delay
 // Wszystkie animacje czytają swoje wartości wewnątrz graphicsLayer. Dzięki temu w każdej klatce zmienia się
 // tylko warstwa elementu, a ekran nie jest przebudowywany, co jest ważne na starszym Samsungu.
 
-const val ScreenTransitionMillis = 200
+const val ScreenTransitionMillis = 160
 
 private const val PressedScale = 0.94f
 private const val EntranceMillis = 600
@@ -57,13 +58,17 @@ fun Modifier.scaledBy(scale: State<Float>): Modifier = graphicsLayer {
 }
 
 /**
- * Postęp wjazdu elementu po otwarciu ekranu, od 0 do 1. Elementy z kolejnym [order] startują nieco później.
- * W podglądzie @Preview animacje nie działają, więc tam od razu zwracamy 1, żeby element był widoczny.
+ * Postęp wjazdu elementu, od 0 do 1. Na zwykłych ekranach i zakładkach elementy są widoczne od razu ([animated] = false),
+ * żeby przełączanie zakładek było szybkie i spokojne wizualnie (z samym przenikaniem ekranu).
+ * Kaskadowy wjazd z opóźnieniem [order] włączamy tylko tam, gdzie jest częścią celebracji (np. ekran sukcesu).
  */
 @Composable
-fun rememberEntrance(order: Int = 0): State<Float> {
+fun rememberEntrance(order: Int = 0, animated: Boolean = false): State<Float> {
     val isPreview = LocalInspectionMode.current
-    val progress = remember { Animatable(if (isPreview) 1f else 0f) }
+    if (!animated || isPreview) {
+        return remember { mutableFloatStateOf(1f) }
+    }
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(order * EntranceStepMillis)
         progress.animateTo(1f, tween(EntranceMillis, easing = FastOutSlowInEasing))
