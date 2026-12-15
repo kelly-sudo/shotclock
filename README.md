@@ -4,7 +4,7 @@ Budzik na Androida, który **przestaje dzwonić dopiero wtedy, gdy zrobisz zdję
 
 Przedmiot rozpoznaje model AI, który działa **lokalnie na telefonie, bez internetu**. Zdjęcia są analizowane w pamięci i nigdy nie trafiają na dysk.
 
-> Projekt studencki na zajęcia „Aplikacje Mobilne”. Aplikacja jest w budowie: ukończone są Etapy 1–7 (szczegóły w sekcji [Plan budowy](#plan-budowy)).
+> Projekt studencki na zajęcia „Aplikacje Mobilne” (aktualna wersja: **0.0.6**). Ukończone są Etapy 1–8 – aplikacja działa z wytrenowanym modelem AI).
 
 ## Zrzuty ekranu
 
@@ -20,7 +20,7 @@ Przedmiot rozpoznaje model AI, który działa **lokalnie na telefonie, bez inter
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | ![Onboarding: pierwsza z trzech kart z wyjaśnieniem](docs/screenshots/onboarding.png) | ![Lista zgód z wyjaśnieniem, po co jest każda](docs/screenshots/onboarding-zgody.png) | ![Historia: seria dni, wykres z 7 dni, ostatnie pobudki](docs/screenshots/historia.png) | ![Przedmioty z liczbą alarmów i stanem modelu](docs/screenshots/przedmioty.png) | ![Ustawienia](docs/screenshots/ustawienia.png) | ![Próg pewności i podgląd ekranów](docs/screenshots/tryb-deweloperski.png) |
 
-Zrzuty z emulatora Android Studio (kamera pokazuje wirtualny pokój emulatora). Wszystkie ekrany działają na prawdziwych danych. Rozpoznawanie jest na razie udawane przez `FakeObjectClassifier`. W gałęzi test-model trwa właśnie trenowanie modelu i testy na wstępnym zbiorze zdjęć.
+Zrzuty z emulatora Android Studio. Wszystkie ekrany działają na prawdziwych danych, a przedmioty rozpoznaje lokalny model `EfficientNetV2-B0` uruchamiany przez LiteRT (w ustawieniach dostępny jest też przełącznik udawanego `FakeObjectClassifier` do testów).
 
 ## Jak to działa
 
@@ -44,7 +44,7 @@ Stan na dziś: ✅ działa, ⏳ w planie.
 | Prawdziwe dzwonienie: AlarmManager, dźwięk z narastającą głośnością, wibracje, wybór dzwonka, powiadomienie pełnoekranowe (także na zablokowanym telefonie), przywracanie alarmów po restarcie i zmianie strefy czasowej | ✅ |
 | Ekran dzwonienia z pulsującą poświatą wokół przedmiotu, bez drzemki | ✅ |
 | Kamera (CameraX) z celownikiem, linią skanowania i półprzezroczystym panelem z podpowiedzią | ✅ |
-| Rozpoznawanie na żywo co 400 ms z paskiem pewności. Alarm cichnie, gdy pewność przez 1 s jest powyżej progu 55% | ✅ (na `FakeObjectClassifier`) |
+| Rozpoznawanie na żywo co 400 ms z paskiem pewności. Alarm cichnie, gdy pewność przez 1 s jest powyżej progu 55% | ✅ |
 | Ręczne zdjęcie jako alternatywa (tylko w pamięci, bez zapisu na dysku) | ✅ |
 | Prośba o dostęp do kamery z wyjaśnieniem, obsługą odmowy i przejściem do ustawień telefonu | ✅ |
 | Ekran sukcesu po wyłączeniu alarmu: animacja ptaszka, czas wstania, seria dni z rzędu, udane dni w tym tygodniu | ✅ |
@@ -52,11 +52,11 @@ Stan na dziś: ✅ działa, ⏳ w planie.
 | Wyjście awaryjne „Nie mogę znaleźć przedmiotu” po 10 nieudanych zdjęciach albo 10 minutach dzwonienia: zadanie matematyczne na własnej klawiaturze, zapis w historii jako wyłączenie awaryjne | ✅ |
 | Historia pobudek z bazy: seria dni, najlepsza seria, średni czas wstania, wykres z 7 dni, lista ostatnich pobudek (także awaryjnych) | ✅ |
 | Ekran przedmiotów: liczba alarmów przy każdym przedmiocie i stan modelu (tryb testowy, brak modelu albo jego wersja) | ✅ |
-| Ustawienia w DataStore: domyślny dźwięk i wibracje dla nowych alarmów, tryb testowy, informacje o aplikacji | ✅ |
-| Ukryty tryb deweloperski (7 dotknięć wersji): wybór progu pewności i podgląd ekranów | ✅ |
+| Ustawienia w DataStore: domyślny dźwięk i wibracje dla nowych alarmów, przełącznik trybu testowego, informacje o aplikacji i autorach | ✅ |
+| Ukryty tryb deweloperski (7 dotknięć wersji): wybór progu pewności, wybór przedmiotu, podgląd wyników modelu na żywo i podgląd ekranów | ✅ |
 | Onboarding przy pierwszym uruchomieniu: 3 karty z wyjaśnieniem i lista zgód (powiadomienia, dokładne alarmy, dzwonienie na zablokowanym ekranie, kamera, bateria) z obsługą odmowy i podpowiedzią dla Samsunga | ✅ |
-| Płynność na starszym telefonie: obliczenia list poza wątkiem rysującym ekran, wersja release z R8 i Baseline Profile | ✅ |
-| Prawdziwy model TensorFlow Lite | ⏳ Etap 8 |
+| Płynność na starszym telefonie: obliczenia list poza wątkiem rysującym ekran, uproszczone przejścia ekranów, wersja release z R8 i Baseline Profile | ✅ |
+| Prawdziwy model TensorFlow Lite / LiteRT (`EfficientNetV2-B0`) działający offline | ✅ |
 
 ## Stos technologiczny
 
@@ -68,7 +68,7 @@ Stan na dziś: ✅ działa, ⏳ w planie.
 | Baza danych | SQLite przez Room (generowanie kodu przez KSP) |
 | Ustawienia | DataStore Preferences |
 | Kamera | CameraX 1.7 (`camera-camera2`, `camera-lifecycle`, `camera-view`) |
-| AI / ML | Interfejs `ObjectClassifier` z udawanym `FakeObjectClassifier`; TensorFlow Lite / LiteRT *(Etap 8)* |
+| AI / ML | LiteRT (TensorFlow Lite): model `EfficientNetV2-B0` (`TfliteObjectClassifier`, `ScoreScale`) + tryb testowy (`FakeObjectClassifier`) |
 | Alarm | AlarmManager `setAlarmClock`, foreground service, full-screen intent |
 | Wstrzykiwanie zależności | Ręcznie, przez klasę `AppContainer` (bez Hilta) |
 | Testy | JUnit 4, AndroidX Test, kotlinx-coroutines-test |
@@ -110,7 +110,7 @@ pl.shotclock.budzik
 ├── data/             Room (encje, DAO, baza), DataStore (ustawienia), repozytoria, statystyki pobudek
 ├── alarm/            planowanie, receiver, serwis dzwonienia, boot receiver, decyzja o wyłączeniu
 ├── camera/           obsługa CameraX: CameraSession (podgląd, klatki, zdjęcie), FrameAnalyzer
-└── ml/               ObjectClassifier, FakeObjectClassifier, ModelInfo (TfliteObjectClassifier w Etapie 8)
+└── ml/               ObjectClassifier, TfliteObjectClassifier, ScoreScale, FakeObjectClassifier, ModelInfo
 ```
 
 ### Model danych
@@ -164,8 +164,8 @@ DataStore         ──Flow──▶ SettingsViewModel, ObjectsViewModel, Camer
 - **Historia odświeża się sama.** `WakeEventDao.observeAll()` zwraca `Flow`, więc nowa pobudka pojawia się na liście bez przeładowania ekranu.
 - **Statystyki** to dalej czyste funkcje w `data/WakeStats.kt`: `averageWakeUpSeconds` (tylko pobudki zakończone zdjęciem, bo awaryjne trwają ponad 10 minut i zawyżałyby średnią), `bestStreak` (najdłuższa seria w historii, liczona tak samo jak bieżąca) i `lastSevenDays` (siedem dni kończących się dziś, średnia z kilku pobudek jednego dnia, `null` dla dnia bez pobudki).
 - **Ustawienia** (`data/AppSettings.kt`, `data/SettingsRepository.kt`) są w DataStore, nie w Room: to kilka pojedynczych wartości, a nie tabela. Domyślny dźwięk i wibracje dostaje każdy nowy alarm; zapisanych alarmów to nie zmienia.
-- **Tryb testowy i model:** `ml/ModelInfo.kt` sprawdza, czy w `assets` są `model.tflite` i `labels.txt`. Czysta funkcja `classifierMode` decyduje: tryb testowy włączony → udawany model; wyłączony, ale brak plików → nadal udawany (ekran mówi „czeka na model”); pliki są i tryb wyłączony → prawdziwy model (Etap 8).
-- **Tryb deweloperski** włącza się 7 dotknięciami wersji aplikacji, jak w ustawieniach Androida. Jest w nim próg pewności (50, 55, 60, 70 albo 85%) i przyciski podglądu ekranów. Wyłączenie trybu przywraca próg 55%, żeby nie został zmieniony „po cichu”. Pasek pewności na ekranie kamery rysuje kreskę w miejscu wybranego progu.
+- **Tryb testowy i model:** `ml/ModelInfo.kt` sprawdza, czy w `assets` jest komplet plików modelu (`model.tflite`, `labels.txt`, `threshold.txt`). Czysta funkcja `classifierMode` decyduje: domyślnie działa prawdziwy model (`testMode = false`); włączenie trybu testowego przełącza kamerę na `FakeObjectClassifier` (podobnie gdy brakuje plików modelu).
+- **Tryb deweloperski** włącza się 7 dotknięciami wersji aplikacji, jak w ustawieniach Androida. Jest w nim próg pewności (50, 55, 60, 70 albo 85%), wybór przedmiotu w podglądzie kamery, podgląd surowych wyników modelu pod paskiem pewności oraz przyciski podglądu ekranów. Wyłączenie trybu przywraca próg 55% i domyślny przedmiot podglądu.
 
 ### Onboarding i płynność (Etap 7)
 
@@ -186,7 +186,13 @@ Pierwsze uruchomienie ──▶ 3 karty z wyjaśnieniem ──▶ Kilka zgód �
   | release (R8) | 4 | 32 ms | ok. 290 ms |
   | release + Baseline Profile | 4 | 32 ms | ok. 240 ms |
 
-  Najważniejszy wniosek: **wersja debug jest dużo wolniejsza** (Android nie optymalizuje kodu, który da się debugować). Płynność sprawdzamy więc zawsze na wersji release. Do tego listy alarmów i historia liczą się w tle (`flowOn(Dispatchers.Default)`), a plik `app/src/main/baseline-prof.txt` każe Androidowi skompilować kod aplikacji z góry przy instalacji, więc pierwsze otwarcia ekranów nie przycinają. Animacje od początku czytają wartości wewnątrz `graphicsLayer` (`ui/theme/Motion.kt`), więc w każdej klatce zmienia się tylko rysowanie, bez przebudowy ekranu.
+  Najważniejszy wniosek: **wersja debug jest dużo wolniejsza** (Android nie optymalizuje kodu, który da się debugować). Płynność sprawdzamy więc zawsze na wersji release. Do tego listy alarmów i historia liczą się w tle (`flowOn(Dispatchers.Default)`), a plik `app/src/main/baseline-prof.txt` każe Androidowi skompilować kod aplikacji z góry przy instalacji, więc pierwsze otwarcia ekranów nie przycinają. Przełączanie zakładek używa krótkiego przenikania (`160 ms`) bez kaskadowego przesuwania elementów, a animacje czytają wartości wewnątrz `graphicsLayer` (`ui/theme/Motion.kt`).
+
+### Integracja modelu AI (Etap 8)
+
+- **Model `EfficientNetV2-B0` po fine-tuningu:** sieć bazowa z ImageNeta dostrojona dwuetapowo na zdjęciach szczoteczek (`przedmiot_1`), kubków (`przedmiot_2`) oraz klasy `nieznane` (tła mieszkań, dłonie i inne obiekty, ze zbalansowanym rozkładem klas `1:1:1`). Przy eksporcie do LiteRT (`model.tflite`, ok. 6,6 MB) wyjście obejmuje dwie klasy docelowe z `labels.txt`, więc dla tła i obcych przedmiotów oba wyniki pozostają niskie.
+- **`ml/TfliteObjectClassifier`:** wycina z klatki środkowy kwadrat odpowiadający celownikowi (`centerSquare`), skaluje go do rozmiaru odczytanego z tensora wejściowego modelu (`224 × 224`, piksele RGB `0–255`) i uruchamia inferencję lokalnie w wątku w tle.
+- **`ml/ScoreScale`:** czysta funkcja `similarityToConfidence` przelicza surowy wynik modelu i próg walidacyjny z `assets/threshold.txt` na skalę aplikacji tak, aby próg modelu odpowiadał dokładnie `55%` na pasku pewności i w `decideDismiss`.
 
 ## Jak zbudować i uruchomić
 
@@ -254,6 +260,7 @@ Release jest podpisany kluczem debug z Android Studio, więc instaluje się bez 
 - `data/SettingsRepositoryTest`: ustawienia w prawdziwym DataStore w pliku tymczasowym: wartości domyślne (próg 55%), onboarding pokazywany do pierwszego „Zaczynamy”, zapis i odczyt, powrót do domyślnego dźwięku, przywrócenie progu po wyłączeniu trybu deweloperskiego, bezpieczny zakres progu.
 - `viewmodel/SettingsAndObjectsTest`: odliczanie do trybu deweloperskiego, wybór udawanego albo prawdziwego modelu, liczba alarmów przy każdym przedmiocie.
 - `ml/FakeObjectClassifierTest`: jasność i szczegóły obrazu, wyniki udawanego modelu (ciemno i pusto → `inne`, dużo szczegółów → szukany przedmiot, suma pewności = 1).
+- `ml/ScoreScaleTest`: przeliczanie wyniku modelu i progu z `threshold.txt` na skalę pewności aplikacji (55%).
 - `data/AlarmRepositoryTest`: repozytorium ustawia i odwołuje alarmy w systemie razem ze zmianami w bazie.
 - `data/ConvertersTest`: zapis dni tygodnia w bazie i ich odczyt.
 
@@ -266,7 +273,7 @@ Release jest podpisany kluczem debug z Android Studio, więc instaluje się bez 
 - `data/AlarmDaoTest`: zapis i odczyt wszystkich pól, sortowanie po godzinie, edycja, włączanie i wyłączanie, przywracanie usuniętego alarmu z tym samym id.
 - `data/WakeEventDaoTest`: zapis pobudki zwykłej i awaryjnej (bez przedmiotu i pewności), sortowanie od najnowszej, lista obserwowana przez ekran historii.
 
-W Etapie 8 dojdzie test modelu na zdjęciach testowych. Ręczne scenariusze na telefonie: alarm przy zablokowanym ekranie, po restarcie, w trybie samolotowym i przy słabym świetle.
+Ręczne scenariusze testowe na fizycznych telefonach: rozpoznawanie przedmiotów i odrzucanie tła, alarm przy zablokowanym ekranie, po restarcie, w trybie samolotowym i przy słabym świetle.
 
 ## Plan budowy
 
@@ -279,8 +286,15 @@ W Etapie 8 dojdzie test modelu na zdjęciach testowych. Ręczne scenariusze na t
 | 5. Pełny scenariusz | Dzwonienie → kamera → sukces, zapis `WakeEvent`, wyjście awaryjne + testy | ✅ gotowe |
 | 6. Historia, przedmioty, ustawienia | Statystyki, wykres, DataStore, tryb testowy, tryb deweloperski z progiem pewności + testy | ✅ gotowe |
 | 7. Onboarding i dopracowanie | Onboarding ze zgodami i podpowiedzią dla Samsunga, płynność (release, Baseline Profile, obliczenia w tle), animacje, puste stany | ✅ gotowe |
-| 8. Integracja modelu | Testy finalnej bazie zdjęć | ⏳ |
-| 9. Stabilizacja | Testy na Samsungu, wydajność, przygotowanie do demo | ⏳ |
+| 8. Integracja modelu | `TfliteObjectClassifier`, `ScoreScale`, model `EfficientNetV2-B0` po fine-tuningu, podłączenie trybu testowego | ✅ gotowe |
+| 9. Stabilizacja | Testy na fizycznych telefonach (w tym Samsung), wydajność, przygotowanie do demo | ⏳ |
+
+## Autorzy
+
+- Dominik Bawół
+- Bartosz Cegielski
+- Radosław Huppert
+- Miłosz Łyszkiewicz
 
 ## Licencje
 

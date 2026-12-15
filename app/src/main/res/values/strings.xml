@@ -143,6 +143,7 @@
     <string name="camera_photo_rejected_detail">Podejdź bliżej i spróbuj jeszcze raz.</string>
     <string name="camera_confidence">Pewność</string>
     <string name="camera_confidence_value">%1$d%%</string>
+    <string name="camera_model_scores">Model: %1$s</string>
     <string name="camera_take_photo">Zrób zdjęcie przedmiotu</string>
     <string name="camera_recognized_badge">Przedmiot rozpoznany</string>
     <string name="camera_permission_title">Potrzebny dostęp do kamery</string>
@@ -188,7 +189,7 @@
     <string name="setup_battery_samsung_description">Samsung usypia aplikacje, żeby oszczędzać baterię. Otwórz ustawienia i wybierz: Bateria → Bez ograniczeń.</string>
 
     <!-- Przedmioty -->
-    <string name="objects_description">Te dwa rozpoznaje model. Działa bez internetu.</string>
+    <string name="objects_description">Te dwa przedmioty rozpoznaje model. Działa bez internetu.</string>
     <string name="objects_used_none">Żaden alarm go nie wymaga</string>
     <plurals name="objects_used">
         <item quantity="one">W %1$d alarmie</item>
@@ -205,8 +206,8 @@
     <string name="objects_model">Model rozpoznawania</string>
     <string name="objects_model_test">tryb testowy</string>
     <string name="objects_model_missing">czeka na model</string>
-    <!-- Wersja prawdziwego modelu, np. „wersja 1.0” -->
-    <string name="objects_model_version">wersja %1$s</string>
+    <!-- Nazwa i wersja prawdziwego modelu, np. „EfficientNetV2-B0 1.0” -->
+    <string name="objects_model_version">%1$s</string>
 
     <!-- Historia -->
     <plurals name="history_streak_label">
@@ -251,7 +252,7 @@
     <string name="settings_section_alarm">Nowe alarmy</string>
     <string name="settings_default_sound">Domyślny dźwięk</string>
     <string name="settings_default_vibration">Wibracje</string>
-    <string name="settings_defaults_hint">Tak zacznie każdy nowy alarm. Zapisanych alarmów to nie zmienia.</string>
+    <string name="settings_defaults_hint">Tak zacznie się każdy nowy alarm. Zapisane alarmy pozostaną bez zmian.</string>
     <string name="settings_section_recognition">Rozpoznawanie</string>
     <string name="settings_test_mode">Tryb testowy</string>
     <string name="settings_test_mode_description">Udawany model zamiast prawdziwego. Rozpoznaje każdy wyraźny obraz.</string>
@@ -259,7 +260,9 @@
     <string name="settings_section_about">O aplikacji</string>
     <string name="settings_version">Wersja</string>
     <string name="settings_model_version">Model rozpoznawania</string>
-    <string name="settings_about_description">Projekt na zajęcia „Aplikacje Mobilne”. Zdjęcia są analizowane tylko w pamięci telefonu i nigdzie nie są zapisywane.</string>
+    <string name="settings_authors">Autorzy</string>
+    <string name="settings_authors_value">Dominik Bawół\nBartosz Cegielski\nRadosław Huppert\nMiłosz Łyszkiewicz</string>
+    <string name="settings_about_description">Studencki projekt grupowy z Aplikacji Mobilnych. Zdjęcia są analizowane tylko w pamięci telefonu i nigdzie nie są zapisywane.</string>
     <string name="settings_license">Czcionka Manrope, licencja SIL Open Font License 1.1</string>
     <plurals name="settings_developer_taps_left">
         <item quantity="one">Jeszcze %1$d dotknięcie do trybu deweloperskiego</item>
@@ -278,4 +281,6 @@
     <string name="settings_preview_onboarding">Onboarding</string>
     <string name="settings_preview_ring">Dzwonienie</string>
     <string name="settings_preview_camera">Kamera</string>
+    <string name="settings_preview_object">Przedmiot w podglądzie kamery</string>
+    <string name="settings_preview_object_description">Którego przedmiotu szuka podgląd kamery. Prawdziwy alarm zawsze szuka przedmiotu z alarmu.</string>
 </resources>

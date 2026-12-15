@@ -2,14 +2,12 @@
 
 ## O projekcie
 
-Aplikacja na Androida: budzik, który przestaje dzwonić dopiero wtedy, gdy użytkownik zrobi zdjęcie wskazanego przedmiotu (np. szczoteczki do zębów). Przedmiot rozpoznaje model AI działający lokalnie na telefonie (offline).
-
-Projekt studencki, zespół 4 osób **bez doświadczenia w programowaniu**. Kod musi być prosty, czytelny i zrozumiały dla początkujących, bo zespół będzie go bronił przed prowadzącym.
+Aplikacja na Androida: budzik, który przestaje dzwonić dopiero wtedy, gdy użytkownik zrobi zdjęcie wskazanego przedmiotu (szczoteczki do zębów lub kubka). Przedmiot rozpoznaje model AI (`EfficientNetV2-B0`) działający lokalnie na telefonie (offline).
 
 Podział pracy:
 - **Aplikacja (ten kod):** jedna osoba buduje całą aplikację z UI/UX.
-- **Model AI:** reszta zespołu zbiera zdjęcia (ok. 500 na przedmiot) i trenuje model. Dostarczą plik `model.tflite` + `labels.txt`.
-- Do czasu dostarczenia modelu aplikacja działa na `FakeObjectClassifier`. Integracja = podmiana plików w `assets/`.
+- **Model AI:** reszta zespołu zbiera zdjęcia i trenuje model (`model.tflite` + `labels.txt` + `threshold.txt` w `app/src/main/assets/`).
+- Domyślnie aplikacja działa na prawdziwym `TfliteObjectClassifier` (`testMode = false`), a w ustawieniach można przełączyć na udawany `FakeObjectClassifier`.
 
 Zakres uzgodniony z prowadzącym: **2 przedmioty**.
 
@@ -62,7 +60,7 @@ pl.shotclock.budzik
 ├── data/             Room (encje, DAO, baza), DataStore, repozytoria
 ├── alarm/            planowanie, receiver, serwis dzwonienia, boot receiver
 ├── camera/           obsługa CameraX
-└── ml/               ObjectClassifier, FakeObjectClassifier, TfliteObjectClassifier
+└── ml/               ObjectClassifier, TfliteObjectClassifier, ScoreScale, FakeObjectClassifier, ModelInfo
 ```
 
 ## Design: ciemny, mocny kontrast
@@ -78,7 +76,7 @@ Nowoczesny, ciemny interfejs z wyraźną hierarchią: grube cyfry, duże ilustra
 - Dni tygodnia i aktywna zakładka są białe, żeby mocno odcinały się od tła.
 - Ilustracje przedmiotów to pliki `ill_*.xml` w `res/drawable`. Nazwa, ilustracja i kolor przedmiotu są w jednym miejscu: `ui/objects/ObjectVisual.kt`.
 - Szkło tylko na panelach kamery (Etap 4): półprzezroczysty ciemny panel nad podglądem, bez rozmycia.
-- Animacje: krótkie przenikanie między ekranami, wjazd elementów po otwarciu ekranu, sprężyste reakcje przycisków, fale wokół przedmiotu na ekranie dzwonienia, animacja sukcesu po rozpoznaniu przedmiotu. Wspólne animacje są w `ui/theme/Motion.kt` i czytają wartości wewnątrz `graphicsLayer`, żeby nie spowalniać starszego Samsunga.
+- Animacje: krótkie przenikanie między ekranami (`ScreenTransitionMillis = 160`), brak kaskadowego wysuwania kart przy przełączaniu zwykłych zakładek (`rememberEntrance` ma domyślnie `animated = false` – nie włączaj z powrotem kaskadowego wjazdu na zakładkach, bo zespół celowo go uprościł!), kaskadowy wjazd (`animated = true`) zachowany wyłącznie jako celebracja na ekranie sukcesu (`SuccessScreen`), sprężyste reakcje przycisków, fale wokół przedmiotu na ekranie dzwonienia. Wspólne animacje są w `ui/theme/Motion.kt` i czytają wartości wewnątrz `graphicsLayer`, żeby nie spowalniać starszego Samsunga.
 - Motyw ciemny jest domyślny; tryb jasny opcjonalnie później.
 
 **Komponenty wielokrotnego użytku** (w `ui/components`, wszystkie ekrany z nich korzystają):
@@ -98,19 +96,21 @@ Elementy używane tylko na ekranie kamery (`Reticle` z linią skanowania i znacz
 7. **Wyjście awaryjne:** po np. 10 nieudanych próbach lub 10 minutach dzwonienia pojawia się opcja „Nie mogę znaleźć przedmiotu” → wyłączenie przez zadanie matematyczne. Zapisywane w historii jako wyłączenie awaryjne.
 8. **Przedmioty:** dwie karty przedmiotów, które rozpoznaje model (nazwa, ikona, przykładowe zdjęcie), informacja o wersji modelu.
 9. **Historia i statystyki:** lista pobudek (data, czas wyłączenia, liczba prób, rozpoznany przedmiot, pewność), średni czas wstania, seria dni. Prosty wykres z ostatnich 7 dni.
-10. **Ustawienia:** domyślny dźwięk, wibracje, próg pewności (tylko w trybie deweloperskim), **przełącznik trybu testowego** (FakeObjectClassifier), informacje o aplikacji.
+10. **Ustawienia:** domyślny dźwięk, wibracje, **przełącznik trybu testowego** (`FakeObjectClassifier`, domyślnie wyłączony `testMode = false`), ukryty tryb deweloperski (próg pewności, wybór przedmiotu `previewObject` w podglądzie kamery, podgląd surowych wyników modelu pod paskiem na ekranie kamery, podgląd ekranów), informacje o aplikacji (wersja `0.0.6`, model `EfficientNetV2-B0 1.0` w kolorze `Accent`, lista 4 autorów).
 
 Nawigacja: pływający dolny pasek z zakładkami Alarmy / Historia / Przedmioty / Ustawienia. Ekrany dzwonienia i kamery bez paska.
 
-## Kontrakt z zespołem AI (integracja modelu)
+## Kontrakt z zespołem AI (integracja modelu – stan wdrożony w Etapie 8)
 
-- Pliki: `app/src/main/assets/model.tflite` i `app/src/main/assets/labels.txt` (jedna etykieta na linię, w kolejności wyjść modelu).
-- Klasy: `przedmiot_1`, `przedmiot_2`, `inne`. Klasa `inne` jest obowiązkowa – bez niej model „rozpozna” cokolwiek jako przedmiot.
-- Model przyjmuje jeden obraz RGB, zwraca prawdopodobieństwa dla każdej klasy.
-- `TfliteObjectClassifier` **odczytuje rozmiar wejścia i typ danych (float32 / uint8) z modelu w czasie działania**, zamiast mieć je wpisane na sztywno. Dzięki temu działa z modelem z Teachable Machine, MediaPipe Model Maker lub własnym.
-- Mapowanie etykiet na nazwy i ikony przedmiotów w jednym miejscu w kodzie.
-- Wynik klasyfikacji: `ClassificationResult(label: String, confidence: Float)` + pełna lista wyników.
-- Próg pewności: stała domyślna 0.55 (prowadzący ustalił 50–60%), nadpisywana w ustawieniach deweloperskich.
+- **3 wymagane pliki w `app/src/main/assets/`** (sprawdzane razem przez `ModelInfo.read()` w `ml/ModelInfo.kt`):
+  1. `model.tflite` – wytrenowany model `EfficientNetV2-B0` (fine-tuning z klasą `nieznane` w treningu, wyeksportowany z kwantyzacją dynamic-range, ok. 6,6 MB).
+  2. `labels.txt` – dwie klasy docelowe (`przedmiot_1`, `przedmiot_2`), po jednej w linii.
+  3. `threshold.txt` – próg modelu dobrany na zbiorze walidacyjnym (obecnie `0.885`).
+- **Odrzucanie tła i obcych obiektów (`nieznane`):** podczas treningu w Google Colab sieć uczy się na 3 klasach (`przedmiot_1`, `przedmiot_2`, `nieznane` z `Softmax`), a warstwa eksportowa odcina 3. kolumnę, zostawiając wyjście `[1, 2]`. Dla tła i nieznanych rzeczy oba wyjścia są bliskie `0`, więc aplikacja pokazuje „Nie widzę przedmiotu”.
+- **Kadrowanie i wejście (`TfliteObjectClassifier.kt`):** klatka z CameraX po obróceniu do pionu (`toUprightBitmap`) jest przycinana do środkowego kwadratu (`centerSquare`, zgodnie z celownikiem) i skalowana biliniowo do rozmiaru odczytanego dynamicznie z modelu (`224 × 224`), piksele RGB w zakresie `0–255` (`float32` lub `uint8`). Dokładnie takie samo kadrowanie `centerSquare` jest stosowane w skrypcie treningowym w Colabie.
+- **Skalowanie progu (`ml/ScoreScale.kt`):** funkcja `similarityToConfidence` liniowo odwzorowuje próg modelu z `threshold.txt` na domyślny próg aplikacji `0.55` (`DefaultConfidenceThreshold`), dzięki czemu `ConfidenceBar` i `decideDismiss` działają bez zmian (test w `ScoreScaleTest`).
+- **Przełączanie klasyfikatora:** `AppContainer.createClassifier(objectToFind, testMode)` zwraca `TfliteObjectClassifier` gdy `testMode == false` (domyślnie), lub `FakeObjectClassifier` gdy `testMode == true` albo brakuje któregoś z 3 plików. `CameraViewModel` tworzy klasyfikator leniwie w wątku w tle i reaguje na zmianę `testMode` oraz `previewObject`. Surowe wyniki wszystkich klas na `CameraScreen` wyświetlają się wyłącznie przy `developerMode == true`.
+- Mapowanie etykiet na nazwy i ikony przedmiotów w jednym miejscu: `data/RequiredObject.kt` i `ui/objects/ObjectVisual.kt` (`FIRST` = szczoteczka do zębów, `SECOND` = kubek). Wersja modelu: `ModelFiles.VERSION = "EfficientNetV2-B0 1.0"`.
 
 ## Kluczowe decyzje techniczne
 
@@ -145,10 +145,9 @@ Ustawienia aplikacji w DataStore, nie w Room.
 
 ## Testy
 
-- Testy jednostkowe (JUnit): obliczanie najbliższego terminu alarmu, decyzja o wyłączeniu alarmu, losowanie przedmiotu, statystyki (średni czas, seria dni).
-- Testy Room na bazie w pamięci.
-- Test `TfliteObjectClassifier` na kilku zdjęciach testowych z `androidTest/assets` (po dostarczeniu modelu).
-- Ręczne scenariusze testowe na fizycznym telefonie: alarm przy zablokowanym ekranie, po restarcie, w trybie samolotowym, przy słabym świetle.
+- Testy jednostkowe (JUnit): obliczanie najbliższego terminu alarmu, decyzja o wyłączeniu alarmu, skalowanie progu modelu (`ScoreScaleTest`), losowanie przedmiotu, statystyki (średni czas, seria dni), ustawienia DataStore (`SettingsRepositoryTest`).
+- Testy Room na bazie w pamięci (`AlarmDaoTest`, `WakeEventDaoTest`).
+- Ręczne scenariusze testowe na fizycznych telefonach zespołu: rozpoznawanie obu przedmiotów i odrzucanie tła/innych obiektów, alarm przy zablokowanym ekranie, po restarcie, w trybie samolotowym, przy słabym świetle (zespół zrezygnował z dodawania osobnych zdjęć do `androidTest/assets` na rzecz testów na fizycznych smartfonach).
 
 ## Plan budowy
 
@@ -161,5 +160,5 @@ Realizuj etapami, w tej kolejności. Po każdym etapie zatrzymaj się i poczekaj
 - [x] **Etap 5 – Pełny scenariusz:** dzwonienie → kamera → sukces, zapis WakeEvent, wyjście awaryjne
 - [x] **Etap 6 – Historia, przedmioty, ustawienia:** statystyki, wykres, DataStore, tryb testowy
 - [x] **Etap 7 – Onboarding i dopracowanie:** uprawnienia z wyjaśnieniem, animacje, puste stany
-- [ ] **Etap 8 – Integracja modelu:** TfliteObjectClassifier, podmiana plików od zespołu AI, testy na zdjęciach
-- [ ] **Etap 9 – Stabilizacja:** testy na Samsungu, poprawki wydajności, przygotowanie do demo
+- [x] **Etap 8 – Integracja modelu:** `TfliteObjectClassifier` + `ScoreScale`, wgranie wytrenowanego modelu `EfficientNetV2-B0` (`model.tflite`, `labels.txt`, `threshold.txt`), podłączenie przełącznika `testMode` (domyślnie `false`), ukrycie surowych wyników klas poza trybem deweloperskim, uproszczenie animacji zakładek, dodanie autorów i wersji `0.0.6`
+- [ ] **Etap 9 – Stabilizacja:** testy pełnego scenariusza i rozpoznawania na fizycznych telefonach (w tym starszy Samsung), ewentualne poprawki wydajności/progu po testach terenowych, przygotowanie do demo i wydania `1.0`

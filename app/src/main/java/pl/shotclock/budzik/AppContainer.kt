@@ -16,6 +16,7 @@ import pl.shotclock.budzik.ml.FakeObjectClassifier
 import pl.shotclock.budzik.ml.ModelInfo
 import pl.shotclock.budzik.ml.ModelLabels
 import pl.shotclock.budzik.ml.ObjectClassifier
+import pl.shotclock.budzik.ml.TfliteObjectClassifier
 
 /**
  * Jedno miejsce, w którym tworzymy obiekty potrzebne w całej aplikacji
@@ -40,11 +41,19 @@ class AppContainer(context: Context) {
     val appVersion: String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
 
+    // Prawdziwy model wczytujemy raz, przy pierwszym otwarciu kamery (to kilka MB, szkoda czytać je za każdym razem).
+    private val realClassifier: ObjectClassifier? by lazy {
+        TfliteObjectClassifier.createIfAvailable(context.applicationContext)
+    }
+
     /**
-     * Klasyfikator do rozpoznawania przedmiotu. Na razie udawany: „widzi” przedmiot, którego szukamy.
-     * W Etapie 8 zwróci tu TfliteObjectClassifier z prawdziwym modelem, gdy classifierMode(...) da ClassifierMode.Real
-     * (model jest w assets, a tryb testowy w ustawieniach jest wyłączony). Wtedy [objectToFind] nie będzie potrzebny.
+     * Klasyfikator do rozpoznawania przedmiotu: prawdziwy model z assets, gdy tryb testowy jest wyłączony,
+     * a w trybie testowym (albo gdy brakuje plików modelu) udawany klasyfikator.
      */
-    fun createClassifier(objectToFind: RequiredObject): ObjectClassifier =
-        FakeObjectClassifier(pretendToSee = objectToFind.modelLabel ?: ModelLabels.FIRST)
+    fun createClassifier(objectToFind: RequiredObject, testMode: Boolean = false): ObjectClassifier {
+        if (!testMode) {
+            realClassifier?.let { return it }
+        }
+        return FakeObjectClassifier(pretendToSee = objectToFind.modelLabel ?: ModelLabels.FIRST)
+    }
 }

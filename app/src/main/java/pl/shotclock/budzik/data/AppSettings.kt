@@ -10,12 +10,14 @@ data class AppSettings(
     // Dźwięk i wibracje, z którymi startuje każdy nowy alarm. null oznacza domyślny dźwięk alarmu w telefonie.
     val defaultSoundUri: String? = null,
     val defaultVibration: Boolean = true,
-    // true: rozpoznaje udawany model (FakeObjectClassifier), nawet gdy prawdziwy model jest już w aplikacji.
-    val testMode: Boolean = true,
+    // false: działa prawdziwy model z assets; true wymusza udawany model (FakeObjectClassifier), np. przy słabym świetle.
+    val testMode: Boolean = false,
     // Ukryte opcje dla zespołu (próg pewności, podgląd ekranów). Włącza je 7 dotknięć wersji aplikacji.
     val developerMode: Boolean = false,
     // Od 0 do 1. Ile pewności modelu wystarczy, żeby uznać przedmiot za rozpoznany.
     val confidenceThreshold: Float = DefaultConfidenceThreshold,
+    // Którego przedmiotu szuka podgląd kamery z trybu deweloperskiego (prawdziwy alarm szuka przedmiotu z alarmu).
+    val previewObject: RequiredObject = RequiredObject.FIRST,
     // false przy pierwszym uruchomieniu: wtedy aplikacja zaczyna od onboardingu (powitanie i zgody).
     val onboardingDone: Boolean = false,
 )

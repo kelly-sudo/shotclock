@@ -55,6 +55,7 @@ import pl.shotclock.budzik.ui.theme.rememberEntrance
 import pl.shotclock.budzik.viewmodel.AppViewModelProvider
 import pl.shotclock.budzik.viewmodel.CameraUiState
 import pl.shotclock.budzik.viewmodel.CameraViewModel
+import kotlin.math.roundToInt
 
 // Tyle widać znaczek sukcesu na celowniku, zanim pojawi się ekran sukcesu.
 private const val SuccessDisplayMillis = 1_200L
@@ -233,6 +234,14 @@ private fun HintPanel(
             Text(text = detail, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         }
         ConfidenceBar(confidence = uiState.confidence, threshold = uiState.threshold)
+        if (uiState.showModelScores && uiState.modelScores.isNotEmpty()) {
+            val scores = uiState.modelScores.joinToString("  ·  ") { "${it.label} ${(it.confidence * 100).roundToInt()}%" }
+            Text(
+                text = stringResource(R.string.camera_model_scores, scores),
+                style = SectionLabelText,
+                color = TextSecondary,
+            )
+        }
         if (showEmergencyExit) {
             AppButton(
                 text = stringResource(R.string.emergency_open),

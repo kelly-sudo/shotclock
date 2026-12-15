@@ -133,7 +133,7 @@ fun SuccessScreen(
         Column(
             modifier = Modifier
                 .padding(top = Spacing.large)
-                .entranceFrom(rememberEntrance(order = FirstEntranceOrder)),
+                .entranceFrom(rememberEntrance(order = FirstEntranceOrder, animated = true)),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
         ) {
@@ -149,13 +149,13 @@ fun SuccessScreen(
             summary = summary,
             modifier = Modifier
                 .padding(top = Spacing.large)
-                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 1)),
+                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 1, animated = true)),
         )
         WeekCard(
             summary = summary,
             modifier = Modifier
                 .padding(top = Spacing.smallMedium)
-                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 2)),
+                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 2, animated = true)),
         )
         Spacer(Modifier.weight(1f))
         AppButton(
@@ -164,7 +164,7 @@ fun SuccessScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = Spacing.medium)
-                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 3)),
+                .entranceFrom(rememberEntrance(order = FirstEntranceOrder + 3, animated = true)),
         )
     }
 }
@@ -276,7 +276,7 @@ private fun WeekCard(summary: WakeSummary, modifier: Modifier = Modifier) {
 
 @Composable
 private fun WeekDayDot(label: String, good: Boolean, isToday: Boolean, order: Int) {
-    val pop = rememberEntrance(order)
+    val pop = rememberEntrance(order, animated = true)
     Box(
         modifier = Modifier
             .size(Sizes.weekDay)

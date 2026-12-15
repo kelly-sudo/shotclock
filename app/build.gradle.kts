@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.0.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -60,6 +60,8 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
+    // LiteRT: uruchamia model rozpoznawania przedmiotów (model.tflite z assets) lokalnie na telefonie.
+    implementation(libs.litert)
     // Ustawienia aplikacji (dźwięk, wibracje, tryb testowy, próg pewności) zapisane w pliku w telefonie.
     implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)

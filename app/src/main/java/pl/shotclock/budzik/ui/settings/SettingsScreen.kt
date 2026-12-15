@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +27,7 @@ import kotlin.math.roundToInt
 import pl.shotclock.budzik.R
 import pl.shotclock.budzik.data.AppSettings
 import pl.shotclock.budzik.data.ConfidenceThresholdOptions
+import pl.shotclock.budzik.data.RequiredObject
 import pl.shotclock.budzik.ml.ClassifierMode
 import pl.shotclock.budzik.ui.components.AppBackground
 import pl.shotclock.budzik.ui.components.AppButton
@@ -37,6 +39,7 @@ import pl.shotclock.budzik.ui.components.PresetChip
 import pl.shotclock.budzik.ui.components.ScreenContainer
 import pl.shotclock.budzik.ui.edit.rememberSoundPicker
 import pl.shotclock.budzik.ui.edit.soundTitle
+import pl.shotclock.budzik.ui.objects.ObjectVisual
 import pl.shotclock.budzik.ui.theme.Accent
 import pl.shotclock.budzik.ui.theme.SectionLabelText
 import pl.shotclock.budzik.ui.theme.ShotClockTheme
@@ -58,6 +61,7 @@ data class SettingsActions(
     val onDefaultVibrationChange: (Boolean) -> Unit = {},
     val onTestModeChange: (Boolean) -> Unit = {},
     val onThresholdChange: (Float) -> Unit = {},
+    val onPreviewObjectChange: (RequiredObject) -> Unit = {},
     val onVersionTap: () -> Unit = {},
     val onDeveloperModeOff: () -> Unit = {},
     // Podgląd ekranów (tylko w trybie deweloperskim), dopóki nie mają prawdziwych wyzwalaczy.
@@ -83,6 +87,7 @@ fun SettingsRoute(
             onDefaultVibrationChange = viewModel::setDefaultVibration,
             onTestModeChange = viewModel::setTestMode,
             onThresholdChange = viewModel::setConfidenceThreshold,
+            onPreviewObjectChange = viewModel::setPreviewObject,
             onVersionTap = viewModel::onVersionTapped,
             onDeveloperModeOff = viewModel::turnOffDeveloperMode,
             onOpenOnboarding = onOpenOnboarding,
@@ -111,7 +116,7 @@ fun SettingsScreen(
         // Sekcja pojawia się dopiero po 7 dotknięciach wersji, więc nie ma animacji wjazdu.
         if (uiState.settings.developerMode) {
             SectionTitle(R.string.settings_section_developer)
-            DeveloperCard(uiState.settings.confidenceThreshold, actions)
+            DeveloperCard(uiState.settings, actions)
         }
         SectionTitle(R.string.settings_section_about, Modifier.entranceFrom(rememberEntrance(order = 4)))
         AboutCard(uiState, actions, Modifier.entranceFrom(rememberEntrance(order = 5)))
@@ -206,7 +211,8 @@ private fun RecognitionCard(uiState: SettingsUiState, actions: SettingsActions, 
 }
 
 @Composable
-private fun DeveloperCard(threshold: Float, actions: SettingsActions) {
+private fun DeveloperCard(settings: AppSettings, actions: SettingsActions) {
+    val threshold = settings.confidenceThreshold
     AppCard(Modifier.fillMaxWidth()) {
         Text(text = stringResource(R.string.settings_threshold), style = MaterialTheme.typography.titleMedium)
         Text(
@@ -238,6 +244,28 @@ private fun DeveloperCard(threshold: Float, actions: SettingsActions) {
         )
         SecondaryButton(stringResource(R.string.settings_preview_onboarding), actions.onOpenOnboarding)
         SecondaryButton(stringResource(R.string.settings_preview_ring), actions.onOpenRing)
+        Text(
+            text = stringResource(R.string.settings_preview_object),
+            modifier = Modifier.padding(top = Spacing.small),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.settings_preview_object_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            listOf(RequiredObject.FIRST, RequiredObject.SECOND).forEach { option ->
+                PresetChip(
+                    label = stringResource(ObjectVisual.of(option).nameRes),
+                    selected = option == settings.previewObject,
+                    onClick = { actions.onPreviewObjectChange(option) },
+                )
+            }
+        }
         SecondaryButton(stringResource(R.string.settings_preview_camera), actions.onOpenCamera)
         SecondaryButton(stringResource(R.string.settings_developer_off), actions.onDeveloperModeOff)
     }
@@ -268,7 +296,7 @@ private fun AboutCard(uiState: SettingsUiState, actions: SettingsActions, modifi
                 text = uiState.appVersion,
                 modifier = Modifier.padding(end = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
+                color = Accent,
             )
         }
         OptionRow(label = stringResource(R.string.settings_model_version)) {
@@ -283,6 +311,15 @@ private fun AboutCard(uiState: SettingsUiState, actions: SettingsActions, modifi
                 color = if (uiState.classifierMode == ClassifierMode.Real) Accent else TextSecondary,
             )
         }
+        OptionRow(label = stringResource(R.string.settings_authors)) {
+            Text(
+                text = stringResource(R.string.settings_authors_value),
+                modifier = Modifier.padding(top = Spacing.small, bottom = Spacing.small, end = Spacing.small),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                textAlign = TextAlign.End,
+            )
+        }
         CardHint(stringResource(R.string.settings_about_description))
         CardHint(stringResource(R.string.settings_license))
     }
@@ -294,7 +331,12 @@ private fun SettingsScreenPreview() {
     ShotClockTheme {
         AppBackground {
             SettingsScreen(
-                uiState = SettingsUiState(appVersion = "1.0", modelVersion = "1.0", developerTapsLeft = 2),
+                uiState = SettingsUiState(
+                    classifierMode = ClassifierMode.Real,
+                    appVersion = "0.0.6",
+                    modelVersion = "EfficientNetV2-B0 1.0",
+                    developerTapsLeft = 2,
+                ),
                 actions = SettingsActions(),
             )
         }
@@ -310,8 +352,8 @@ private fun SettingsScreenDeveloperPreview() {
                 uiState = SettingsUiState(
                     settings = AppSettings(testMode = false, developerMode = true),
                     classifierMode = ClassifierMode.NoModel,
-                    appVersion = "1.0",
-                    modelVersion = "1.0",
+                    appVersion = "0.0.6",
+                    modelVersion = "EfficientNetV2-B0 1.0",
                 ),
                 actions = SettingsActions(),
             )
